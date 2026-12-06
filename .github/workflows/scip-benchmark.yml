@@ -44,7 +44,7 @@ jobs:
           "$RUNNER_TEMP/coursier" launch org.scip-code:scip-java:0.14.2 -M org.scip_code.scip_java.ScipJava -- index
           test -s index.scip
       - name: Measure SCIP performance
-        run: node --expose-gc quality/scip-benchmark/run.mjs scip-benchmark.json
+        run: bash quality/scip-benchmark/run.sh scip-benchmark.json
       - uses: actions/upload-artifact@v4
         with:
           name: scip-benchmark
