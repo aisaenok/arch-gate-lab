@@ -126,6 +126,9 @@ jobs:
       - name: Missing analyzed SCIP documents produce PARTIAL
         run: bash quality/check-scip-coverage.sh
 
+      - name: Missing or ambiguous SCIP transport occurrences produce PARTIAL
+        run: bash quality/check-scip-transport-occurrences.sh
+
       - name: Unused axios import is not an HTTP call
         run: node .tools/arch-gate/dist/src/index.js check --config ./quality/false-positive-unused-axios.yml
 
