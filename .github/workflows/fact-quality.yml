@@ -78,6 +78,21 @@ jobs:
             test -s index.scip
           )
 
+      - name: Build transitive Java SCIP indexes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mvn -q -f quality/jaxrs-federation/middle/pom.xml install -DskipTests
+          for project in middle chain-backend; do
+            (
+              cd "quality/jaxrs-federation/$project"
+              coursier launch org.scip-code:scip-java:0.14.2 \
+                -M org.scip_code.scip_java.ScipJava \
+                -- index
+              test -s index.scip
+            )
+          done
+
       - name: Build frontend SCIP index
         working-directory: apps/frontend
         shell: bash
@@ -206,6 +221,18 @@ jobs:
         run: |
           set +e
           node .tools/arch-gate/dist/src/index.js check --config ./quality/jaxrs-federation/ambiguous-owner.yml
+          status=$?
+          set -e
+          test "$status" -eq 3
+
+      - name: Transitive cross-repository JAX-RS inheritance passes
+        run: node .tools/arch-gate/dist/src/index.js check --config ./quality/jaxrs-federation/chain.yml
+
+      - name: Missing base of Java interface chain produces PARTIAL
+        shell: bash
+        run: |
+          set +e
+          node .tools/arch-gate/dist/src/index.js check --config ./quality/jaxrs-federation/chain-missing-base.yml
           status=$?
           set -e
           test "$status" -eq 3
