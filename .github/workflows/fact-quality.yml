@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aisaenok/arch-gate
-          ref: main
+          ref: fb6c7a4c52d06aad5a42fde97027b6936f35e991
           path: .tools/arch-gate
 
       - uses: actions/setup-java@v4
@@ -122,6 +122,9 @@ jobs:
 
       - name: Architecture snapshot diff preserves violations and reports partial evidence
         run: bash quality/check-architecture-diff.sh
+
+      - name: Impact traces contract changes through backend and frontend dependents
+        run: bash quality/check-architecture-impact.sh
 
       - name: Valid monorepo passes including JAX-RS contract coverage
         run: node .tools/arch-gate/dist/src/index.js check --config ./arch-gate.yml
