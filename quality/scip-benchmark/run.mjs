@@ -137,17 +137,61 @@ for (const docs of [10, 100, 1000]) {
   await parseBenchmark("synthetic index decode + maps", `${docs} x 100 occurrences`, syntheticBytes("parse", docs, 100));
 }
 
+function queryDense(index, line) {
+  const result = resolveTypeScriptSymbolOccurrence(index, "src/doc-0.ts", { line, startCharacter: 0, endCharacter: 5 });
+  assert.equal(result.status, "found");
+  assert.ok(result.symbol.endsWith("value" + line + "."));
+}
+
+async function measureCold(name, scale, bytes, operations, fn) {
+  // Parsing and GC happen before the timer, but each sample starts without a range cache.
+  fn(parseScipIndex(bytes));
+  const timings = [];
+  for (let i = 0; i < samples; i++) {
+    const index = parseScipIndex(bytes);
+    global.gc();
+    const start = performance.now();
+    fn(index);
+    timings.push(performance.now() - start);
+  }
+  timings.sort((a, b) => a - b);
+  const median = timings[Math.floor(timings.length / 2)];
+  rows.push({
+    name, scale, operations,
+    medianMs: +median.toFixed(3),
+    minMs: +timings[0].toFixed(3),
+    maxMs: +timings.at(-1).toFixed(3),
+    microsecondsPerOperation: +(median * 1000 / operations).toFixed(3)
+  });
+}
+
 for (const size of [100, 1000, 10000]) {
-  const index = parseScipIndex(syntheticBytes("dense", 1, size));
+  const bytes = syntheticBytes("dense", 1, size);
+  const scale = `${size} occurrences/file`;
+  await measureCold("dense cold first lookup", scale, bytes, 1, index => queryDense(index, size - 1));
+  await measureCold("dense cold full-document pass", scale, bytes, size, index => {
+    for (let i = 0; i < size; i++) queryDense(index, i);
+  });
+
+  const index = parseScipIndex(bytes);
+  global.gc();
+  const before = process.memoryUsage().heapUsed;
+  queryDense(index, size - 1);
+  global.gc();
+  const retainedHeapDeltaMiB = mib(process.memoryUsage().heapUsed - before);
   const operations = 1000;
-  await measure("dense document occurrence lookup", `${size} occurrences/file`, operations, () => {
+  await measure("dense document occurrence lookup", scale, operations, () => {
+    for (let i = 0; i < operations; i++) queryDense(index, (i * 97) % size);
+  }, { retainedHeapDeltaMiB });
+
+  await measure("dense mixed lookup (50% hits)", scale, operations, () => {
     let found = 0;
     for (let i = 0; i < operations; i++) {
-      const line = i % size;
+      const line = i % 2 ? size + i : (i * 97) % size;
       const result = resolveTypeScriptSymbolOccurrence(index, "src/doc-0.ts", { line, startCharacter: 0, endCharacter: 5 });
-      if (result.status === "found" && result.symbol.endsWith("value" + line + ".")) found++;
+      if (result.status === "found") found++;
     }
-    assert.equal(found, operations);
+    assert.equal(found, operations / 2);
   });
 }
 
@@ -185,7 +229,7 @@ await writeFile(output, JSON.stringify(report, null, 2) + "\n");
 console.log(JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   const markdown = [
-    "# SCIP benchmark (informational)",
+    "# SCIP benchmark (informational): " + (process.env.ARCH_GATE_LABEL ?? "current"),
     "",
     `Node ${process.version}; ${report.environment.cpu}; ${samples} measured samples after warm-up.`,
     "",
