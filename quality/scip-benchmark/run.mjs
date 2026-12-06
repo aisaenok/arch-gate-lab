@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { pathToFileURL } from "node:url";
+import { create, toBinary } from "@bufbuild/protobuf";
+import { IndexSchema, SymbolRole } from "@scip-code/scip";
 
 const root = process.cwd();
 const gateRoot = path.resolve(process.env.ARCH_GATE_ROOT ?? ".tools/arch-gate");
-const require = createRequire(path.join(gateRoot, "package.json"));
-const { create, toBinary } = require("@bufbuild/protobuf");
-const { IndexSchema, SymbolRole } = require("@scip-code/scip");
+
 const moduleAt = relative => import(pathToFileURL(path.join(gateRoot, "dist/src", relative)).href);
 const { parseScipIndex } = await moduleAt("scip/index.js");
 const { ScipWorkspace } = await moduleAt("scip/workspace.js");
