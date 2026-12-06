@@ -3,7 +3,7 @@
 Run on a prepared lab checkout with compiled arch-gate in `.tools/arch-gate` and the real frontend/backend `index.scip` files generated (see the workflow):
 
 ```sh
-node --expose-gc quality/scip-benchmark/run.mjs scip-benchmark.json
+bash quality/scip-benchmark/run.sh scip-benchmark.json
 ```
 
 The workflow creates fresh real indexes and reports environment metadata, median/min/max of five measured runs after warm-up, operations per sample, and retained heap/RSS deltas for index decoding. GC runs outside the timed interval. The heap deltas describe retained index memory, not peak memory or total process memory.
