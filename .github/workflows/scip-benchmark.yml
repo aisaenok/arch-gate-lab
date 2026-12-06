@@ -1,0 +1,51 @@
+name: scip-benchmark
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "quality/scip-benchmark/**"
+      - ".github/workflows/scip-benchmark.yml"
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: aisaenok/arch-gate
+          ref: main
+          path: .tools/arch-gate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build arch-gate
+        working-directory: .tools/arch-gate
+        run: |
+          npm install
+          npm run build
+      - name: Generate real frontend SCIP index
+        working-directory: apps/frontend
+        run: |
+          npm install --no-save typescript@5.9.3 axios@1.7.9
+          npm install --global @sourcegraph/scip-typescript@0.4.0
+          scip-typescript index
+          test -s index.scip
+      - name: Generate real backend SCIP index
+        working-directory: services/backend
+        run: |
+          curl -fsLo "$RUNNER_TEMP/coursier" https://git.io/coursier-cli
+          chmod +x "$RUNNER_TEMP/coursier"
+          "$RUNNER_TEMP/coursier" launch org.scip-code:scip-java:0.14.2 -M org.scip_code.scip_java.ScipJava -- index
+          test -s index.scip
+      - name: Measure SCIP performance
+        run: node --expose-gc quality/scip-benchmark/run.mjs scip-benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scip-benchmark
+          path: scip-benchmark.json
