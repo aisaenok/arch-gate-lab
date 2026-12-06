@@ -120,6 +120,23 @@ jobs:
           npm install
           npm test
 
+      - name: Inspect SCIP occurrences around real runtime calls
+        working-directory: .tools/arch-gate
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          import { fromBinary } from "@bufbuild/protobuf";
+          import { IndexSchema } from "@scip-code/scip";
+          const index = fromBinary(IndexSchema, readFileSync("../../apps/frontend/index.scip"));
+          const document = index.documents.find(d => d.relativePath === "src/shared/api/generated/runtime.ts");
+          for (const o of document.occurrences) {
+            const range = o.typedRange.case === "singleLineRange"
+              ? [o.typedRange.value.line, o.typedRange.value.startCharacter, o.typedRange.value.endCharacter]
+              : o.range;
+            if (range[0] === 12) console.log(JSON.stringify({ range, symbol: o.symbol, symbolRoles: o.symbolRoles }));
+          }
+          JS
+
       - name: Valid monorepo passes including JAX-RS contract coverage
         run: node .tools/arch-gate/dist/src/index.js check --config ./arch-gate.yml
 
