@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aisaenok/arch-gate
-          ref: main
+          ref: 16b82026d5566aa7d6874606a14ee2edd069e31f
           path: .tools/arch-gate
 
       - uses: actions/setup-java@v4
@@ -119,6 +119,9 @@ jobs:
         run: |
           npm install
           npm test
+
+      - name: Architecture snapshot diff preserves violations and reports partial evidence
+        run: bash quality/check-architecture-diff.sh
 
       - name: Valid monorepo passes including JAX-RS contract coverage
         run: node .tools/arch-gate/dist/src/index.js check --config ./arch-gate.yml
