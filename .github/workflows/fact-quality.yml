@@ -123,6 +123,9 @@ jobs:
       - name: Valid monorepo passes including JAX-RS contract coverage
         run: node .tools/arch-gate/dist/src/index.js check --config ./arch-gate.yml
 
+      - name: Missing analyzed SCIP documents produce PARTIAL
+        run: bash quality/check-scip-coverage.sh
+
       - name: Unused axios import is not an HTTP call
         run: node .tools/arch-gate/dist/src/index.js check --config ./quality/false-positive-unused-axios.yml
 
