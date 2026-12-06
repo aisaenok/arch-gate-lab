@@ -24,7 +24,16 @@ run_check() {
   local expected="$1"
   shift
   local status=0
-  node "$gate" check --config "$config" --format json "$@" > "$report" || status=$?
+  local -a args=(check --config "$config" --format json)
+  if [[ "$#" -gt 0 ]]; then
+    test "$#" -eq 2
+    test "$1" = --baseline
+    args+=(--baseline "$2")
+  fi
+  printf 'CLI arguments:'
+  printf ' %q' "${args[@]}"
+  printf '\n'
+  node "$gate" "${args[@]}" > "$report" || status=$?
   cat "$report"
   test "$status" -eq "$expected"
 }
