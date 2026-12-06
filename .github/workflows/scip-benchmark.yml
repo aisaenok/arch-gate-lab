@@ -15,8 +15,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: aisaenok/arch-gate
-          ref: main
+          ref: 32221941f7f53a4949effb6bca2b7cbd48484ff7
           path: .tools/arch-gate
+      - uses: actions/checkout@v4
+        with:
+          repository: aisaenok/arch-gate
+          ref: 393d546d34229ab1237ace4a614eb2776710d01f
+          path: .tools/arch-gate-baseline
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -26,6 +31,11 @@ jobs:
           java-version: 21
       - name: Build arch-gate
         working-directory: .tools/arch-gate
+        run: |
+          npm install
+          npm run build
+      - name: Build baseline arch-gate
+        working-directory: .tools/arch-gate-baseline
         run: |
           npm install
           npm run build
@@ -43,9 +53,21 @@ jobs:
           chmod +x "$RUNNER_TEMP/coursier"
           "$RUNNER_TEMP/coursier" launch org.scip-code:scip-java:0.14.2 -M org.scip_code.scip_java.ScipJava -- index
           test -s index.scip
-      - name: Measure SCIP performance
+      - name: Measure baseline
+        env:
+          ARCH_GATE_ROOT: .tools/arch-gate-baseline
+          ARCH_GATE_LABEL: baseline
+        run: bash quality/scip-benchmark/run.sh scip-benchmark-baseline.json
+      - name: Measure candidate
+        env:
+          ARCH_GATE_LABEL: candidate
         run: bash quality/scip-benchmark/run.sh scip-benchmark.json
+      - name: Compare measurements
+        run: node quality/scip-benchmark/compare.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: scip-benchmark
-          path: scip-benchmark.json
+          path: |
+            scip-benchmark.json
+            scip-benchmark-baseline.json
+            scip-benchmark-comparison.json
