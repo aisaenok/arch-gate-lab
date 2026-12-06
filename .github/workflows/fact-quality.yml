@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aisaenok/arch-gate
-          ref: ad023d6fe0f1251a93b213fd156b9975be1f0169
+          ref: 41b20fa649ab5a4c3f08e7531e50f51a5506cc9a
           path: .tools/arch-gate
 
       - uses: actions/setup-java@v4
