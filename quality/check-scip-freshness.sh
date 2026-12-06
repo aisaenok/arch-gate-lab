@@ -32,18 +32,31 @@ trap cleanup EXIT
 (
   cd .tools/arch-gate
   node --input-type=module - "$root" "$config" <<'JS'
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { parse, stringify } from "yaml";
 const [root, target] = process.argv.slice(2);
 const config = parse(readFileSync(path.join(root, "arch-gate.yml"), "utf8"));
-const packages = readdirSync(path.join(root, "apps/frontend/node_modules"))
-  .filter(name => name !== ".bin")
-  .map(name => "node_modules/" + name);
+// npm workspaces hoist dependencies to the workspace root.
+const frontend = path.join(root, "apps/frontend");
+const modules = path.join(root, "node_modules");
+const packages = readdirSync(modules, { withFileTypes: true })
+  .filter(entry => !entry.name.startsWith("."))
+  .flatMap(entry => entry.name.startsWith("@") && entry.isDirectory()
+    ? readdirSync(path.join(modules, entry.name), { withFileTypes: true })
+        .map(child => path.join(modules, entry.name, child.name))
+    : [path.join(modules, entry.name)])
+  .map(file => realpathSync(file))
+  .filter(file => file.startsWith(modules + path.sep))
+  .map(file => path.relative(frontend, file));
+const workspaceInputs = ["package.json", "package-lock.json"]
+  .map(name => path.join(root, name))
+  .filter(file => existsSync(file))
+  .map(file => path.relative(frontend, file));
 config.repositories.frontend.scipFreshness = {
   manifest: "index.scip.manifest.json",
-  inputs: ["src", "scenarios", "tsconfig.json", "package.json", ...packages]
+  inputs: ["src", "scenarios", "tsconfig.json", "package.json", ...workspaceInputs, ...packages]
 };
 config.repositories.backend.scipFreshness = {
   manifest: "index.scip.manifest.json",
