@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aisaenok/arch-gate
-          ref: main
+          ref: 0811018a006cf7bf44e297e5b98c115cc3f4eedd
           path: .tools/arch-gate
 
       - uses: actions/setup-java@v4
@@ -131,6 +131,9 @@ jobs:
 
       - name: SCIP freshness manifests reject changed sources, build inputs and index bytes
         run: bash quality/check-scip-freshness.sh
+
+      - name: Baseline accepts existing violations without hiding new ones or partial evidence
+        run: bash quality/check-violation-baseline.sh
 
       - name: Unused axios import is not an HTTP call
         run: node .tools/arch-gate/dist/src/index.js check --config ./quality/false-positive-unused-axios.yml
