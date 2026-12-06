@@ -129,6 +129,9 @@ jobs:
       - name: Missing or ambiguous SCIP transport occurrences produce PARTIAL
         run: bash quality/check-scip-transport-occurrences.sh
 
+      - name: SCIP freshness manifests reject changed sources, build inputs and index bytes
+        run: bash quality/check-scip-freshness.sh
+
       - name: Unused axios import is not an HTTP call
         run: node .tools/arch-gate/dist/src/index.js check --config ./quality/false-positive-unused-axios.yml
 
