@@ -123,6 +123,9 @@ jobs:
       - name: Architecture snapshot diff preserves violations and reports partial evidence
         run: bash quality/check-architecture-diff.sh
 
+      - name: Impact traces contract changes through backend and frontend dependents
+        run: bash quality/check-architecture-impact.sh
+
       - name: Valid monorepo passes including JAX-RS contract coverage
         run: node .tools/arch-gate/dist/src/index.js check --config ./arch-gate.yml
 
