@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aisaenok/arch-gate
-          ref: main
+          ref: d3e16ef4ac4c33002abf8d8b2bb7798dc5c7ef3a
           path: .tools/arch-gate
 
       - uses: actions/setup-java@v4
@@ -131,6 +131,9 @@ jobs:
 
       - name: Invalid configuration and missing producer evidence fail closed
         run: bash quality/check-fail-closed-config-evidence.sh
+
+      - name: Computed callables and dynamic HTTP methods cannot silently pass
+        run: bash quality/check-typescript-transport-hardening.sh
 
       - name: Valid monorepo passes including JAX-RS contract coverage
         run: node .tools/arch-gate/dist/src/index.js check --config ./arch-gate.yml
