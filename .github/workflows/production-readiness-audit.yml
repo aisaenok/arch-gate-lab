@@ -1,0 +1,35 @@
+name: production-readiness-audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "quality/production-readiness/**"
+      - ".github/workflows/production-readiness-audit.yml"
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: aisaenok/arch-gate
+          ref: a615eab65c5bb6119ec07bb0069daf14884b83b5
+          path: .tools/arch-gate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build audited arch-gate version
+        working-directory: .tools/arch-gate
+        run: |
+          npm install
+          npm run build
+      - name: Install real TypeScript SCIP indexer
+        run: npm install --global @sourcegraph/scip-typescript@0.4.0
+      - name: Record adversarial observations
+        run: node quality/production-readiness/probe.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-readiness-observations
+          path: readiness-observations.json
