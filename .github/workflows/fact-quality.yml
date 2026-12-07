@@ -126,6 +126,9 @@ jobs:
       - name: Impact traces contract changes through backend and frontend dependents
         run: bash quality/check-architecture-impact.sh
 
+      - name: Explain exposes actual rule matches, missing operation and partial evidence
+        run: bash quality/check-rule-explanation.sh
+
       - name: Valid monorepo passes including JAX-RS contract coverage
         run: node .tools/arch-gate/dist/src/index.js check --config ./arch-gate.yml
 
