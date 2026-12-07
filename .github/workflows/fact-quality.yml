@@ -135,6 +135,9 @@ jobs:
       - name: Computed callables and dynamic HTTP methods cannot silently pass
         run: bash quality/check-typescript-transport-hardening.sh
 
+      - name: Invalid contracts and unresolved JAX-RS paths fail closed
+        run: bash quality/check-contract-endpoint-hardening.sh
+
       - name: Valid monorepo passes including JAX-RS contract coverage
         run: node .tools/arch-gate/dist/src/index.js check --config ./arch-gate.yml
 
