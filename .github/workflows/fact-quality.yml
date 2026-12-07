@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aisaenok/arch-gate
-          ref: main
+          ref: c83314ca647b18edcdcf84fa69c5b4a423bbb9a7
           path: .tools/arch-gate
 
       - uses: actions/setup-java@v4
@@ -137,6 +137,9 @@ jobs:
 
       - name: Invalid contracts and unresolved JAX-RS paths fail closed
         run: bash quality/check-contract-endpoint-hardening.sh
+
+      - name: DTO shape changes propagate through real contract references
+        run: bash quality/check-contract-shape-coverage.sh
 
       - name: Valid monorepo passes including JAX-RS contract coverage
         run: node .tools/arch-gate/dist/src/index.js check --config ./arch-gate.yml
