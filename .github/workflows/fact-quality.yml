@@ -129,6 +129,9 @@ jobs:
       - name: Explain exposes actual rule matches, missing operation and partial evidence
         run: bash quality/check-rule-explanation.sh
 
+      - name: Invalid configuration and missing producer evidence fail closed
+        run: bash quality/check-fail-closed-config-evidence.sh
+
       - name: Valid monorepo passes including JAX-RS contract coverage
         run: node .tools/arch-gate/dist/src/index.js check --config ./arch-gate.yml
 
