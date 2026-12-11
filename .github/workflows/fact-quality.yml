@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aisaenok/arch-gate
-          ref: main
+          ref: 35291f3069b92dcf727d6e50cc66ae7367e13eec
           path: .tools/arch-gate
 
       - uses: actions/setup-java@v4
@@ -117,7 +117,7 @@ jobs:
       - name: Build and test arch-gate
         working-directory: .tools/arch-gate
         run: |
-          npm install
+          npm ci
           npm test
 
       - name: Architecture snapshot diff preserves violations and reports partial evidence
