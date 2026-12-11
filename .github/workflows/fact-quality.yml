@@ -117,7 +117,7 @@ jobs:
       - name: Build and test arch-gate
         working-directory: .tools/arch-gate
         run: |
-          npm install
+          npm ci
           npm test
 
       - name: Architecture snapshot diff preserves violations and reports partial evidence

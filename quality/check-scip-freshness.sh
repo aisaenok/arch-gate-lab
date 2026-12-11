@@ -72,6 +72,43 @@ JS
 node "$gate" scip-index --config "$config" --repository frontend -- scip-typescript index
 node "$gate" scip-index --config "$config" --repository backend -- coursier launch org.scip-code:scip-java:0.14.2 -M org.scip_code.scip_java.ScipJava -- index
 node "$gate" check --config "$config"
+
+# Test a strict CI manifest with the real indexed lab checkout and approved policy bytes.
+node --input-type=module - "$config" "$tmp/ci-manifest.json" <<'JS'
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+const [config, manifest] = process.argv.slice(2);
+const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+writeFileSync(manifest, JSON.stringify({
+  version: 1,
+  configSha256: createHash("sha256").update(readFileSync(config)).digest("hex"),
+  baselineSha256: null,
+  repositories: { frontend: head, backend: head, contracts: head },
+  requiredCheckRules: ["API001","API002","API003","API004","API005","API006","API007"]
+}));
+JS
+node "$gate" ci-check --config "$config" --manifest "$tmp/ci-manifest.json" > "$tmp/ci-result.json"
+node --input-type=module - "$tmp/ci-result.json" <<'JS'
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const value = JSON.parse(readFileSync(process.argv[2],"utf8"));
+assert.equal(value.result.status,"pass");
+assert.deepEqual(value.coverage,[]);
+JS
+printf '\\0' >> "$frontend/index.scip"
+status=0
+node "$gate" ci-check --config "$config" --manifest "$tmp/ci-manifest.json" > "$tmp/ci-result.json" || status=$?
+test "$status" -eq 3
+node --input-type=module - "$tmp/ci-result.json" <<'JS'
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const value = JSON.parse(readFileSync(process.argv[2],"utf8"));
+assert.equal(value.result.status,"partial");
+assert.ok(value.coverage.some(issue=>issue.includes("index digest changed")));
+JS
+# Recreate trusted freshness evidence before continuing existing regressions.
+node "$gate" scip-index --config "$config" --repository frontend -- scip-typescript index
 cp "$frontend/index.scip" "$tmp/frontend.fresh.scip"
 cp "$ts_manifest" "$tmp/frontend.fresh.manifest"
 
